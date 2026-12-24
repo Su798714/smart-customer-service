@@ -1,0 +1,203 @@
+{
+  "info": {
+    "_postman_id": "6d1e7508-6f6d-4c2f-8b1c-20261224a001",
+    "name": "Smart Customer Service - 接口联调（运维保障中心）",
+    "description": "先运行 01 登录普通用户，再按编号执行。Postman 会自动保存并携带 Session Cookie；02 的测试脚本会把 conv_id 写入集合变量，供 03–05 复用。只使用可命中知识库的问题，不消耗外部模型额度。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8099" },
+    { "key": "convId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 登录普通用户（保存 Cookie）",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('登录请求被接受（自动跟随重定向）', function () {",
+              "    pm.expect([200, 302]).to.include(pm.response.code);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.test('响应为应用页面', function () { pm.expect(pm.response.text()).to.include('Smart Customer Service'); });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "username", "value": "user", "type": "text" },
+            { "key": "password", "value": "user123", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/login.php", "host": ["{{baseUrl}}"], "path": ["login.php"] },
+        "description": "Cookie 会自动保存在 Postman Cookie Jar 中。首次登录前请确认已运行 install.php 或 migrate_ops.php。"
+      }
+    },
+    {
+      "name": "02 开始咨询（提取 conv_id）",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 且业务成功', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.ok).to.eql(true);",
+              "    pm.expect(body.conv_id, '应返回会话 ID').to.be.a('number');",
+              "    pm.collectionVariables.set('convId', String(body.conv_id));",
+              "});",
+              "pm.test('返回 X-Request-ID 追踪号', function () {",
+              "    pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"start\",\n  \"mode\": \"multi\",\n  \"category\": \"售前咨询\",\n  \"authorized\": true\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/chat/api.php", "host": ["{{baseUrl}}"], "path": ["chat", "api.php"] }
+      }
+    },
+    {
+      "name": "03 知识库命中（正常问答）",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('命中知识库且秒回', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.ok).to.eql(true);",
+              "    pm.expect(body.kb_hit).to.eql(1);",
+              "    pm.expect(body.reply).to.include('个人中心');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"send\",\n  \"conv_id\": {{convId}},\n  \"message\": \"如何重置密码？\",\n  \"chat_type\": \"simple\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/chat/api.php", "host": ["{{baseUrl}}"], "path": ["chat", "api.php"] }
+      }
+    },
+    {
+      "name": "04 空消息（参数校验失败）",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('业务校验失败：ok=false 且有明确提示', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.ok).to.eql(false);",
+              "    pm.expect(body.msg).to.eql('消息不能为空');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"send\",\n  \"conv_id\": {{convId}},\n  \"message\": \"\",\n  \"chat_type\": \"simple\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/chat/api.php", "host": ["{{baseUrl}}"], "path": ["chat", "api.php"] }
+      }
+    },
+    {
+      "name": "05 结束会话",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('会话正常结束', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.ok).to.eql(true);",
+              "    pm.expect(body).to.have.property('summary');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"end\",\n  \"conv_id\": {{convId}},\n  \"solved\": 1\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/chat/api.php", "host": ["{{baseUrl}}"], "path": ["chat", "api.php"] }
+      }
+    },
+    {
+      "name": "06 健康检查（无需登录）",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('服务与数据库均为 up', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.ok).to.eql(true);",
+              "    pm.expect(body.status).to.eql('up');",
+              "    pm.expect(body.checks.database.status).to.eql('up');",
+              "    pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/health.php", "host": ["{{baseUrl}}"], "path": ["api", "health.php"] }
+      }
+    }
+  ]
+}

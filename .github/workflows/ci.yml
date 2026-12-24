@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP 8.3 + MySQL 8.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: smart_customer_service
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, curl, mbstring, openssl, json, fileinfo, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create CI configuration
+        run: |
+          cp config.example.php config.php
+          sed -i "s/'port' => 8889/'port' => 3306/" config.php
+          grep -q "'port' => 3306" config.php
+
+      - name: PHP syntax check
+        run: |
+          find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Start PHP built-in server
+        run: |
+          php -S 127.0.0.1:8099 -t . > "$RUNNER_TEMP/php-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/php-server.pid"
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8099/api/health.php > /dev/null; then
+              echo "PHP server is up"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/php-server.log"
+          exit 1
+
+      - name: Install database schema and seed data
+        run: |
+          curl -fsS -X POST http://127.0.0.1:8099/install.php -o "$RUNNER_TEMP/install.html"
+          grep -q '安装完成' "$RUNNER_TEMP/install.html"
+
+      - name: Domain and integration tests
+        run: php tests/run.php
+
+      - name: Health check CLI
+        run: php scripts/health_check.php --url=http://127.0.0.1:8099/api/health.php
+
+      - name: HTTP end-to-end smoke tests
+        run: php tests/http_smoke.php http://127.0.0.1:8099
+
+      - name: Show PHP server log on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/php-server.log" ]; then
+            tail -n 120 "$RUNNER_TEMP/php-server.log"
+          fi

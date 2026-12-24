@@ -1,0 +1,37 @@
+# 本地配置与密钥
+/config.php
+/.env
+/.env.*
+!/config.example.php
+
+# Composer 依赖通过 composer install 重建
+/vendor/
+/composer.phar
+
+# 运行时数据（只保留占位文件）
+/data/logs/*
+/data/exports/*
+/assets/uploads/*
+!/data/logs/.gitkeep
+!/data/exports/.gitkeep
+!/assets/uploads/.gitkeep
+
+# 日志、备份、测试与 JMeter 产物
+*.log
+*.bak
+*.tmp
+/result.jtl
+/report/
+/coverage/
+/htmlcov/
+/.phpunit.result.cache
+/.phpunit.cache/
+
+# 编辑器、系统与本地工具
+/.idea/
+/.vscode/
+/.zed/
+/node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini

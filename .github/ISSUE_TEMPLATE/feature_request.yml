@@ -1,0 +1,49 @@
+name: ✨ 功能建议
+description: 提议新功能、体验改进或文档/测试补充
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决什么问题
+      description: 先描述使用场景和痛点，而不是直接指定技术方案。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 描述期望的行为、输入输出或页面流程。
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 所属方向
+      options:
+        - 智能问答 / 知识库
+        - 运维工单 / SLA
+        - 接口观测 / 巡检
+        - 权限 / 安全
+        - 测试 / 文档 / 工程化
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: willing
+    attributes:
+      label: 是否愿意提交 Pull Request
+      options:
+        - 愿意，可以自己实现
+        - 愿意，但需要指导
+        - 暂时只能提建议
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 已考虑的替代方案或补充信息
+    validations:
+      required: false

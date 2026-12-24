@@ -1,0 +1,19 @@
+# 统一文本换行，避免 Windows / macOS / Linux 协作时产生整文件 diff
+* text=auto eol=lf
+
+# Windows 脚本保留 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 图片等二进制文件
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+
+# 语言检测与 diff 优化
+*.php linguist-language=PHP
+*.md linguist-documentation
+vendor/** linguist-vendored
+docs/** linguist-documentation
