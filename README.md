@@ -211,8 +211,8 @@ smart-customer-service/
 ├── scripts/                     # migrate_ops.php、health_check.php
 ├── tests/                       # TestSuite、run.php（19 项）、http_smoke.php（6 项）
 ├── user/                        # 个人中心、历史记录、故障报修
-├── config.example.php           # 配置模板（可提交）
-├── config.php                   # 本地真实配置（被忽略，不入库）
+├── config.example.php           # 配置模板
+├── config.php                   # 本地真实配置
 ├── install.php                  # Web 一键安装
 ├── composer.json / composer.lock
 ├── CONTRIBUTING.md / SECURITY.md / CHANGELOG.md / LICENSE
