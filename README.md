@@ -167,7 +167,7 @@ php tests/http_smoke.php http://127.0.0.1:8099
 php scripts/health_check.php --url=http://127.0.0.1:8099/api/health.php
 ```
 
-当前测试记录见 [测试报告](docs/测试报告.md)：领域/集成 **19/19**、HTTP 冒烟 **6/6** 通过；全新安装生成 12 张表、5 条演示工单。仓库包含 GitHub Actions `CI` 工作流（PHP 8.3 + MySQL 8.0），首次推送到 GitHub 后可进一步确认云端运行结果。
+当前测试记录见 [测试报告](docs/测试报告.md)：领域/集成 **19/19**、HTTP 冒烟 **6/6** 通过；全新安装生成 12 张表、5 条演示工单。GitHub Actions `CI` 工作流（PHP 8.3 + MySQL 8.0）已在远端成功运行，覆盖语法检查、安装与迁移路径、健康巡检和 HTTP 冒烟。
 
 **说明**：`tests/http_smoke.php` 会创建临时用户、工单、会话并自动清理；其故意构造的校验失败请求会进入 `api_logs`，因此本地跑完后健康巡检的接口成功率可能短暂为 `WARN/FAIL`，这是观测功能的正常表现。
 
@@ -211,8 +211,8 @@ smart-customer-service/
 ├── scripts/                     # migrate_ops.php、health_check.php
 ├── tests/                       # TestSuite、run.php（19 项）、http_smoke.php（6 项）
 ├── user/                        # 个人中心、历史记录、故障报修
-├── config.example.php           # 配置模板
-├── config.php                   # 本地真实配置
+├── config.example.php           # 配置模板（入库）
+├── config.php                   # 本地私有配置（不入库）
 ├── install.php                  # Web 一键安装
 ├── composer.json / composer.lock
 ├── CONTRIBUTING.md / SECURITY.md / CHANGELOG.md / LICENSE

@@ -8,6 +8,7 @@
 
 - 项目名称统一为 **Smart Customer Service**：页面标题、登录/安装页、页脚、系统提示词、健康检查服务名、配置示例、文档与协作资产同步更新。
 - GitHub 仓库目录与示例地址更新为 `smart-customer-service`，默认数据库名更新为 `smart_customer_service`。
+- CI 的 `actions/checkout` 升级到 v7（合入 Dependabot PR #1），云端检查继续保持通过。
 
 ## [1.0.0] - 2026-12-24
 
